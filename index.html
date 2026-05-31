@@ -313,6 +313,39 @@
     }
     .product-price { font-size: 15px; font-weight: 500; color: #7a5c18; letter-spacing: 1px; }
     .shop-cta-row { text-align: center; margin-top: 60px; }
+    .category-filter {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin-bottom: 44px;
+    }
+    .cat-btn {
+      font-family: 'Montserrat', sans-serif;
+      font-size: 9px; font-weight: 600; letter-spacing: 2px;
+      text-transform: uppercase; padding: 9px 18px;
+      border: 1px solid rgba(0,0,0,0.15); background: transparent;
+      color: var(--gray); cursor: pointer;
+      transition: all 0.3s var(--ease);
+    }
+    .cat-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .cat-btn.active { background: var(--black); color: var(--white); border-color: var(--black); }
+    .shop-spinner {
+      width: 32px; height: 32px; margin: 0 auto;
+      border: 2px solid rgba(0,0,0,0.08);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .sold-out-badge {
+      position: absolute; inset: 0;
+      background: rgba(10,10,10,0.55);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .sold-out-badge span {
+      font-size: 9px; font-weight: 700; letter-spacing: 3px;
+      text-transform: uppercase; color: #fff;
+      border: 1px solid rgba(255,255,255,0.6);
+      padding: 6px 14px;
+    }
     .shop-note {
       font-size: 11px; color: var(--gray-lt); letter-spacing: 1px;
       margin-top: 14px;
@@ -638,11 +671,28 @@
       <a href="https://mainringbling.square.site" target="_blank" rel="noopener" class="btn btn-dark">View Full Shop ↗</a>
     </div>
 
-    <div class="grid-3" id="productsGrid"></div>
+    <!-- Category Filter -->
+    <div class="category-filter reveal" id="categoryFilter" style="display:none;">
+      <button class="cat-btn active" data-cat="all">All Items</button>
+    </div>
 
-    <div class="shop-cta-row reveal">
-      <a href="https://mainringbling.square.site" target="_blank" rel="noopener" class="btn btn-gold">Browse All Products</a>
-      <p class="shop-note">Powered by Square · Secure Checkout</p>
+    <!-- Loading State -->
+    <div id="shopLoading" style="text-align:center;padding:60px 0;">
+      <div class="shop-spinner"></div>
+      <p style="color:var(--gray-lt);font-size:11px;letter-spacing:2px;text-transform:uppercase;margin-top:16px;">Loading Collection…</p>
+    </div>
+
+    <!-- Products Grid -->
+    <div class="grid-3" id="productsGrid" style="display:none;"></div>
+
+    <!-- Empty State -->
+    <div id="shopEmpty" style="display:none;text-align:center;padding:60px 0;">
+      <p style="color:var(--gray-lt);font-size:13px;">No items found in this category.</p>
+    </div>
+
+    <div class="shop-cta-row reveal" id="shopCta" style="display:none;">
+      <a href="https://mainringbling.square.site" target="_blank" rel="noopener" class="btn btn-gold">View Full Square Store</a>
+      <p class="shop-note">Secure Checkout · Powered by Square</p>
     </div>
   </div>
 </section>
@@ -1014,6 +1064,98 @@
       <line x1="49" y1="16" x2="30" y2="36" stroke="white" stroke-width="1.2"/>
     </svg>`;
 
+    // ── Load Square catalog ──
+    async function loadCatalog() {
+      try {
+        const res  = await fetch('/.netlify/functions/catalog');
+        const data = await res.json();
+
+        if (!data.products || data.products.length === 0) {
+          document.getElementById('shopLoading').style.display = 'none';
+          document.getElementById('shopEmpty').style.display = 'block';
+          return;
+        }
+
+        const grid   = document.getElementById('productsGrid');
+        const filter = document.getElementById('categoryFilter');
+        const loading = document.getElementById('shopLoading');
+        const cta    = document.getElementById('shopCta');
+
+        // Build category buttons
+        const cats = data.categories || [];
+        cats.forEach(cat => {
+          const btn = document.createElement('button');
+          btn.className = 'cat-btn';
+          btn.dataset.cat = cat;
+          btn.textContent = cat;
+          btn.addEventListener('click', () => filterProducts(cat));
+          filter.appendChild(btn);
+        });
+
+        // Render products
+        function renderProducts(filterCat) {
+          const filtered = filterCat === 'all'
+            ? data.products
+            : data.products.filter(p => p.category === filterCat);
+
+          if (filtered.length === 0) {
+            grid.style.display = 'none';
+            document.getElementById('shopEmpty').style.display = 'block';
+            return;
+          }
+
+          document.getElementById('shopEmpty').style.display = 'none';
+          grid.style.display = 'grid';
+
+          grid.innerHTML = filtered.map((p, i) => {
+            const delays = ['reveal-d1','reveal-d2','reveal-d3'];
+            const gradients = ['thumb-g1','thumb-g2','thumb-g3'];
+            const thumbContent = p.imageUrl
+              ? `<img src="${p.imageUrl}" alt="${p.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">`
+              : `<div class="thumb-overlay"><svg viewBox="0 0 60 40" fill="none" style="width:48px;opacity:0.25"><line x1="23" y1="2" x2="37" y2="2" stroke="white" stroke-width="1.2"/><line x1="23" y1="2" x2="11" y2="16" stroke="white" stroke-width="1.2"/><line x1="37" y1="2" x2="49" y2="16" stroke="white" stroke-width="1.2"/><line x1="11" y1="16" x2="49" y2="16" stroke="white" stroke-width="1.2"/><line x1="11" y1="16" x2="30" y2="36" stroke="white" stroke-width="1.2"/><line x1="49" y1="16" x2="30" y2="36" stroke="white" stroke-width="1.2"/></svg></div>`;
+            const soldOut = !p.inStock
+              ? `<div class="sold-out-badge"><span>Sold Out</span></div>` : '';
+
+            return `
+              <div class="product-card reveal ${delays[i % 3]}" onclick="window.open('${p.squareUrl}','_blank','noopener')">
+                <div class="product-thumb ${gradients[i % 3]}">
+                  ${thumbContent}
+                  ${soldOut}
+                </div>
+                <div class="product-info">
+                  <h3 class="product-name">${p.name}</h3>
+                  <p class="product-desc">${p.category}</p>
+                  <p class="product-price">${p.priceFormatted}</p>
+                </div>
+              </div>`;
+          }).join('');
+
+          grid.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+        }
+
+        function filterProducts(cat) {
+          document.querySelectorAll('.cat-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.cat === cat);
+          });
+          renderProducts(cat);
+        }
+
+        // Show everything
+        loading.style.display = 'none';
+        filter.style.display  = 'flex';
+        cta.style.display     = 'block';
+        renderProducts('all');
+
+      } catch(err) {
+        console.warn('Catalog fetch failed:', err);
+        document.getElementById('shopLoading').innerHTML =
+          '<p style="color:var(--gray-lt);font-size:12px;">Unable to load products. <a href="https://mainringbling.square.site" target="_blank" style="color:var(--gold)">Visit our Square store →</a></p>';
+      }
+    }
+
+    loadCatalog();
+
+    // ── Load site content (shows, about, hero) ──
     async function loadContent() {
       try {
         const res  = await fetch('/content.json?v=' + Date.now());
@@ -1031,36 +1173,6 @@
           if (p1) p1.innerHTML = data.about.paragraph1;
           if (p2) p2.innerHTML = data.about.paragraph2;
           if (p3) p3.innerHTML = data.about.paragraph3;
-        }
-
-        // Products
-        const grid = document.getElementById('productsGrid');
-        if (grid && data.products) {
-          grid.innerHTML = data.products.map((p, i) => {
-            const badge = p.badge
-              ? `<div class="product-badge">${p.badge}</div>`
-              : '';
-            const thumb = p.image
-              ? `<img src="${p.image}" alt="${p.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">`
-              : `<div class="thumb-overlay">${gemSVG}</div>`;
-            return `
-              <div class="product-card reveal ${delays[i] || ''}">
-                <div class="product-thumb ${thumbGradients[i % 3]}">
-                  ${thumb}
-                  ${badge}
-                </div>
-                <div class="product-info">
-                  <h3 class="product-name">${p.name}</h3>
-                  <p class="product-desc">${p.description}</p>
-                  <p class="product-price">${p.price}</p>
-                </div>
-              </div>`;
-          }).join('');
-
-          // Re-observe new reveal elements
-          grid.querySelectorAll('.reveal').forEach(el => {
-            observer.observe(el);
-          });
         }
 
         // Shows
