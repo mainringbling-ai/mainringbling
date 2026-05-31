@@ -1076,27 +1076,93 @@
           return;
         }
 
-        const grid   = document.getElementById('productsGrid');
-        const filter = document.getElementById('categoryFilter');
+        const grid    = document.getElementById('productsGrid');
+        const filter  = document.getElementById('categoryFilter');
         const loading = document.getElementById('shopLoading');
-        const cta    = document.getElementById('shopCta');
+        const cta     = document.getElementById('shopCta');
 
-        // Build category buttons
-        const cats = data.categories || [];
-        cats.forEach(cat => {
+        let activeMain = 'all';
+        let activeSub  = 'all';
+
+        // ── Build two-level filter ──
+        const tree = data.categoryTree || {};
+
+        // Main category buttons row
+        const mainRow = document.createElement('div');
+        mainRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px;width:100%;';
+
+        const allBtn = document.createElement('button');
+        allBtn.className = 'cat-btn active';
+        allBtn.dataset.cat = 'all';
+        allBtn.textContent = 'All Items';
+        allBtn.addEventListener('click', () => {
+          activeMain = 'all'; activeSub = 'all';
+          mainRow.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+          allBtn.classList.add('active');
+          subRow.innerHTML = '';
+          renderProducts();
+        });
+        mainRow.appendChild(allBtn);
+
+        Object.keys(tree).forEach(main => {
           const btn = document.createElement('button');
           btn.className = 'cat-btn';
-          btn.dataset.cat = cat;
-          btn.textContent = cat;
-          btn.addEventListener('click', () => filterProducts(cat));
-          filter.appendChild(btn);
+          btn.dataset.cat = main;
+          btn.textContent = main;
+          btn.addEventListener('click', () => {
+            activeMain = main; activeSub = 'all';
+            mainRow.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+
+            // Build subcategory row
+            subRow.innerHTML = '';
+            const subAll = document.createElement('button');
+            subAll.className = 'cat-btn active';
+            subAll.style.fontSize = '8px';
+            subAll.textContent = 'All ' + main;
+            subAll.addEventListener('click', () => {
+              activeSub = 'all';
+              subRow.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+              subAll.classList.add('active');
+              renderProducts();
+            });
+            subRow.appendChild(subAll);
+
+            (tree[main] || []).forEach(sub => {
+              const sbtn = document.createElement('button');
+              sbtn.className = 'cat-btn';
+              sbtn.style.fontSize = '8px';
+              sbtn.textContent = sub;
+              sbtn.addEventListener('click', () => {
+                activeSub = sub;
+                subRow.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+                sbtn.classList.add('active');
+                renderProducts();
+              });
+              subRow.appendChild(sbtn);
+            });
+
+            renderProducts();
+          });
+          mainRow.appendChild(btn);
         });
 
-        // Render products
-        function renderProducts(filterCat) {
-          const filtered = filterCat === 'all'
-            ? data.products
-            : data.products.filter(p => p.category === filterCat);
+        // Subcategory row (populated on main click)
+        const subRow = document.createElement('div');
+        subRow.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;margin-bottom:32px;width:100%;padding-left:4px;border-left:2px solid var(--gold);';
+
+        filter.appendChild(mainRow);
+        filter.appendChild(subRow);
+
+        // ── Render products ──
+        function renderProducts() {
+          let filtered = data.products;
+          if (activeMain !== 'all') {
+            filtered = filtered.filter(p => p.mainCategory === activeMain);
+          }
+          if (activeSub !== 'all') {
+            filtered = filtered.filter(p => p.subCategory === activeSub);
+          }
 
           if (filtered.length === 0) {
             grid.style.display = 'none';
@@ -1107,24 +1173,27 @@
           document.getElementById('shopEmpty').style.display = 'none';
           grid.style.display = 'grid';
 
+          const gradients = ['thumb-g1','thumb-g2','thumb-g3'];
+
           grid.innerHTML = filtered.map((p, i) => {
-            const delays = ['reveal-d1','reveal-d2','reveal-d3'];
-            const gradients = ['thumb-g1','thumb-g2','thumb-g3'];
             const thumbContent = p.imageUrl
               ? `<img src="${p.imageUrl}" alt="${p.name}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;">`
               : `<div class="thumb-overlay"><svg viewBox="0 0 60 40" fill="none" style="width:48px;opacity:0.25"><line x1="23" y1="2" x2="37" y2="2" stroke="white" stroke-width="1.2"/><line x1="23" y1="2" x2="11" y2="16" stroke="white" stroke-width="1.2"/><line x1="37" y1="2" x2="49" y2="16" stroke="white" stroke-width="1.2"/><line x1="11" y1="16" x2="49" y2="16" stroke="white" stroke-width="1.2"/><line x1="11" y1="16" x2="30" y2="36" stroke="white" stroke-width="1.2"/><line x1="49" y1="16" x2="30" y2="36" stroke="white" stroke-width="1.2"/></svg></div>`;
             const soldOut = !p.inStock
               ? `<div class="sold-out-badge"><span>Sold Out</span></div>` : '';
+            const badge = p.subCategory
+              ? `<div class="product-badge" style="font-size:7px;">${p.subCategory}</div>` : '';
 
             return `
-              <div class="product-card reveal ${delays[i % 3]}" onclick="window.open('${p.squareUrl}','_blank','noopener')">
+              <div class="product-card reveal" onclick="window.open('${p.squareUrl}','_blank','noopener')">
                 <div class="product-thumb ${gradients[i % 3]}">
                   ${thumbContent}
                   ${soldOut}
+                  ${badge}
                 </div>
                 <div class="product-info">
                   <h3 class="product-name">${p.name}</h3>
-                  <p class="product-desc">${p.category}</p>
+                  <p class="product-desc">${p.mainCategory} · ${p.subCategory}</p>
                   <p class="product-price">${p.priceFormatted}</p>
                 </div>
               </div>`;
@@ -1133,18 +1202,12 @@
           grid.querySelectorAll('.reveal').forEach(el => observer.observe(el));
         }
 
-        function filterProducts(cat) {
-          document.querySelectorAll('.cat-btn').forEach(b => {
-            b.classList.toggle('active', b.dataset.cat === cat);
-          });
-          renderProducts(cat);
-        }
-
         // Show everything
         loading.style.display = 'none';
         filter.style.display  = 'flex';
+        filter.style.flexDirection = 'column';
         cta.style.display     = 'block';
-        renderProducts('all');
+        renderProducts();
 
       } catch(err) {
         console.warn('Catalog fetch failed:', err);
