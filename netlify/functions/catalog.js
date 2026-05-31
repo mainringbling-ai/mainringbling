@@ -4,6 +4,62 @@
 const SQUARE_TOKEN = process.env.SQUARE_ACCESS_TOKEN;
 const SQUARE_BASE  = "https://connect.squareup.com/v2";
 
+// Map subcategory names to main categories
+const CATEGORY_MAP = {
+  // Hunter
+  "Hunt Coats":         "Hunter",
+  "Hunt Boots":         "Hunter",
+  "Breeches":           "Hunter",
+  "Hunt Caps & Helmets":"Hunter",
+
+  // Saddleseat — note Shirts & Dickies and Hats appear in multiple
+  "Full Suits":         "Saddleseat",
+  "Day Coats":          "Saddleseat",
+  "Jods":               "Saddleseat",
+  "Boots":              "Saddleseat",
+  "Vests":              "Saddleseat",
+  "Ties":               "Saddleseat",
+
+  // Western
+  "Western Pleasure Jackets": "Western",
+  "Horsemanship Tops":        "Western",
+  "Chaps":                    "Western",
+  "Ranch":                    "Western",
+  "Pants":                    "Western",
+  "Complete Sets":            "Western",
+  "Pads":                     "Western",
+
+  // Specialty
+  "Shadbellies":             "Specialty",
+  "Top Hats":                "Specialty",
+  "Stock Ties":              "Specialty",
+  "Arabian Native Costume":  "Specialty",
+
+  // Accessories
+  "Hair Accessories":  "Accessories",
+  "Brooches & Pins":   "Accessories",
+
+  // Tack
+  "Western Saddles":      "Tack",
+  "Hunt Saddles":         "Tack",
+  "Cutback Saddles":      "Tack",
+  "Bridles & Headstalls": "Tack",
+  "Bits":                 "Tack",
+};
+
+// Shared subcats (Hats, Shirts & Dickies, Miscellaneous appear in multiple)
+// We'll use context/item name to determine parent — default mappings below
+const SHARED_SUBCATS = {
+  "Hats": "Western",           // default — most hats are western/saddleseat
+  "Shirts & Dickies": "Hunter", // default — will check item names
+  "Miscellaneous": "Accessories",
+};
+
+// Main category display order
+const MAIN_CAT_ORDER = [
+  "Hunter", "Western", "Saddleseat", "Specialty", "Accessories", "Tack"
+];
+
 async function squareFetch(path) {
   const res = await fetch(`${SQUARE_BASE}${path}`, {
     headers: {
@@ -58,14 +114,14 @@ exports.handler = async (event) => {
       });
     }
 
-    // 4. Get categories
+    // 4. Get categories from Square
     const catData = await squareFetch("/catalog/list?types=CATEGORY");
-    const categories = {};
+    const squareCategories = {};
     (catData.objects || []).forEach(cat => {
-      categories[cat.id] = cat.category_data?.name || "";
+      squareCategories[cat.id] = cat.category_data?.name || "";
     });
 
-    // 5. Build clean product list
+    // 5. Build clean product list with main category mapping
     const products = items.map(item => {
       const d = item.item_data || {};
       const variation = (d.variations || [])[0] || {};
@@ -78,16 +134,37 @@ exports.handler = async (event) => {
       const imageId = (d.image_ids || [])[0] || "";
       const imageUrl = images[imageId] || "";
 
-      // Get category
+      // Get subcategory from Square
       const catId = (d.categories || [])[0]?.id || "";
-      const category = categories[catId] || "Uncategorized";
+      const subCategory = squareCategories[catId] || "Uncategorized";
+
+      // Map to main category
+      let mainCategory = CATEGORY_MAP[subCategory] || SHARED_SUBCATS[subCategory] || "Other";
+
+      // Smart mapping for shared subcats using item name
+      const nameLower = (d.name || "").toLowerCase();
+      if (subCategory === "Shirts & Dickies") {
+        if (nameLower.includes("saddleseat") || nameLower.includes("dickie")) {
+          mainCategory = "Saddleseat";
+        } else {
+          mainCategory = "Hunter";
+        }
+      }
+      if (subCategory === "Hats") {
+        if (nameLower.includes("homburg") || nameLower.includes("derby") ||
+            nameLower.includes("top hat") || nameLower.includes("saddleseat")) {
+          mainCategory = "Saddleseat";
+        } else {
+          mainCategory = "Western";
+        }
+      }
 
       // Build Square product URL
-      const slug = d.name?.toLowerCase()
+      const slug = (d.name || "product").toLowerCase()
         .replace(/[^a-z0-9\s-]/g, "")
         .replace(/\s+/g, "-")
         .replace(/-+/g, "-")
-        .trim() || "product";
+        .trim();
 
       return {
         id: item.id,
@@ -95,8 +172,9 @@ exports.handler = async (event) => {
         name: d.name || "Unknown Item",
         description: d.description || "",
         price: price / 100,
-        priceFormatted: `$${(price / 100).toFixed(0)}`,
-        category,
+        priceFormatted: price > 0 ? `$${(price / 100).toFixed(0)}` : "Contact for price",
+        subCategory,
+        mainCategory,
         imageUrl,
         quantity: qty,
         inStock: qty > 0,
@@ -104,15 +182,37 @@ exports.handler = async (event) => {
       };
     });
 
-    // Sort by category then name
-    products.sort((a, b) =>
-      a.category.localeCompare(b.category) || a.name.localeCompare(b.name)
-    );
+    // Sort by main category order, then subcategory, then name
+    products.sort((a, b) => {
+      const aIdx = MAIN_CAT_ORDER.indexOf(a.mainCategory);
+      const bIdx = MAIN_CAT_ORDER.indexOf(b.mainCategory);
+      if (aIdx !== bIdx) return (aIdx === -1 ? 99 : aIdx) - (bIdx === -1 ? 99 : bIdx);
+      if (a.subCategory !== b.subCategory) return a.subCategory.localeCompare(b.subCategory);
+      return a.name.localeCompare(b.name);
+    });
+
+    // Build category structure for two-level filter
+    const categoryStructure = {};
+    MAIN_CAT_ORDER.forEach(main => { categoryStructure[main] = new Set(); });
+    products.forEach(p => {
+      if (!categoryStructure[p.mainCategory]) {
+        categoryStructure[p.mainCategory] = new Set();
+      }
+      categoryStructure[p.mainCategory].add(p.subCategory);
+    });
+
+    // Convert Sets to arrays
+    const categoryTree = {};
+    Object.entries(categoryStructure).forEach(([main, subs]) => {
+      if (subs.size > 0) {
+        categoryTree[main] = [...subs].sort();
+      }
+    });
 
     return {
       statusCode: 200,
       headers,
-      body: JSON.stringify({ products, categories: [...new Set(products.map(p => p.category))] })
+      body: JSON.stringify({ products, categoryTree })
     };
 
   } catch (err) {
