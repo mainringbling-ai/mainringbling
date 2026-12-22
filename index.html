@@ -1193,7 +1193,7 @@
                 </div>
                 <div class="product-info">
                   <h3 class="product-name">${p.name}</h3>
-                  <p class="product-desc">${p.mainCategory} · ${p.subCategory}</p>
+                  <p class="product-desc">${p.mainCategory === p.subCategory ? p.mainCategory : `${p.mainCategory} · ${p.subCategory}`}</p>
                   <p class="product-price">${p.priceFormatted}</p>
                 </div>
               </div>`;
