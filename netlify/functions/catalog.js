@@ -6,6 +6,14 @@ const SQUARE_BASE  = "https://connect.squareup.com/v2";
 
 // Map subcategory names to main categories
 const CATEGORY_MAP = {
+  // Items filed in Square under just the main category name
+  "Hunter":      "Hunter",
+  "Western":     "Western",
+  "Saddleseat":  "Saddleseat",
+  "Specialty":   "Specialty",
+  "Accessories": "Accessories",
+  "Tack":        "Tack",
+
   // Hunter
   "Hunt Coats":         "Hunter",
   "Hunt Boots":         "Hunter",
@@ -213,13 +221,14 @@ exports.handler = async (event) => {
       if (!categoryStructure[p.mainCategory]) {
         categoryStructure[p.mainCategory] = new Set();
       }
-      categoryStructure[p.mainCategory].add(p.subCategory);
+      // No "Western" button inside Western: those items show under "All Western"
+      if (p.subCategory !== p.mainCategory) categoryStructure[p.mainCategory].add(p.subCategory);
     });
 
     // Convert Sets to arrays
     const categoryTree = {};
     Object.entries(categoryStructure).forEach(([main, subs]) => {
-      if (subs.size > 0) {
+      if (products.some(p => p.mainCategory === main)) {
         categoryTree[main] = [...subs].sort();
       }
     });
