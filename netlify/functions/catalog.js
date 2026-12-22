@@ -71,6 +71,24 @@ async function squareFetch(path) {
   return res.json();
 }
 
+// Square returns the catalog in pages of up to 100. Keep going until the last
+// page, otherwise anything past the first 100 items or photos goes missing.
+async function listAll(type) {
+  const objects = [];
+  let cursor = "";
+  do {
+    const page = await squareFetch(`/catalog/list?types=${type}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
+    if (page.errors) throw new Error(page.errors[0].detail || page.errors[0].code);
+    objects.push(...(page.objects || []));
+    cursor = page.cursor || "";
+  } while (cursor);
+  return objects;
+}
+
+// Shared with uploader.js so both agree on where a category appears
+exports.CATEGORY_MAP = CATEGORY_MAP;
+exports.SHARED_SUBCATS = SHARED_SUBCATS;
+
 exports.handler = async (event) => {
   const headers = {
     "Access-Control-Allow-Origin": "*",
@@ -79,13 +97,11 @@ exports.handler = async (event) => {
 
   try {
     // 1. Get all catalog items
-    const catalogData = await squareFetch("/catalog/list?types=ITEM");
-    const items = catalogData.objects || [];
+    const items = await listAll("ITEM");
 
     // 2. Get all catalog images
-    const imageData = await squareFetch("/catalog/list?types=IMAGE");
     const images = {};
-    (imageData.objects || []).forEach(img => {
+    (await listAll("IMAGE")).forEach(img => {
       images[img.id] = img.image_data?.url || "";
     });
 
@@ -115,9 +131,8 @@ exports.handler = async (event) => {
     }
 
     // 4. Get categories from Square
-    const catData = await squareFetch("/catalog/list?types=CATEGORY");
     const squareCategories = {};
-    (catData.objects || []).forEach(cat => {
+    (await listAll("CATEGORY")).forEach(cat => {
       squareCategories[cat.id] = cat.category_data?.name || "";
     });
 

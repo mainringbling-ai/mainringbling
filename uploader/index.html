@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Main Ring Bling · Bulk Uploader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--black:#0a0a0a;--white:#f8f5f0;--card:#fffdf9;--line:#ddd5c6;--gold:#c4973a;--gold-dk:#7d5c17;--gray:#5c564d;--red:#a32920;--green:#2f6b3c}
+*{box-sizing:border-box;margin:0;padding:0}
+[hidden]{display:none!important}
+body{font:400 15px/1.5 Montserrat,system-ui,sans-serif;background:var(--white);color:var(--black);padding-bottom:110px}
+h1,h2,h3{font-family:"Cormorant Garamond",Georgia,serif;font-weight:600;line-height:1.15}
+header{background:var(--black);color:var(--white);padding:18px 20px}
+header h1{font-size:28px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0}
+nav{border-bottom:1px solid var(--line);background:var(--card)}
+nav .wrap{display:flex;gap:26px}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:14px 0;font:500 15px Montserrat,sans-serif;color:var(--gray);cursor:pointer}
+nav button[aria-selected=true]{color:var(--black);border-color:var(--gold)}
+button,select,input,textarea{font:inherit;color:inherit}
+.btn{min-height:44px;padding:9px 18px;border:1px solid var(--black);background:transparent;border-radius:4px;font-weight:500;cursor:pointer}
+.btn:hover{background:#ede9e0}
+.btn.main{background:var(--black);color:var(--white)}
+.btn.main:hover{background:#2b2721}
+.btn.lite{border-color:var(--line)}
+header .btn{border-color:#6b6251;color:var(--white)}header .btn:hover{background:#26221c}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#drop{margin:26px 0;padding:34px 20px;border:2px dashed var(--gold);border-radius:8px;text-align:center;background:var(--card)}
+#drop.over{background:#f4ead4}
+#drop h2{font-size:26px;margin-bottom:4px}
+#drop p{color:var(--gray);margin-bottom:16px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#drop .row{justify-content:center}
+.settings{padding:14px 0;border-bottom:1px solid var(--line);margin-bottom:20px;gap:12px 24px}
+.settings label,.check{display:flex;align-items:center;gap:8px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold-dk);flex:none}
+.item{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:18px}
+.item.done{border-color:var(--green)}.item.error{border-color:var(--red)}
+.item-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:12px}
+.item-head h3{font-size:22px;white-space:normal}
+.photos{display:flex;gap:10px;overflow-x:auto;padding:3px 3px 12px}
+.ph{position:relative;flex:none;width:112px;height:140px;padding:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff;cursor:pointer}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph span{position:absolute;left:0;right:0;bottom:0;background:var(--black);color:var(--white);font-size:12px;padding:3px}
+.ph.add{color:var(--gray);border-style:dashed}
+.fields{display:grid;grid-template-columns:repeat(12,1fr);gap:12px}
+.f{display:block;grid-column:span 3}.f.w4{grid-column:span 4}.f.w6{grid-column:span 6}.f.w12{grid-column:span 12}
+.f>span{display:block;font-size:13px;color:var(--gray);margin-bottom:3px}
+.f input,.f select,.f textarea,.settings select,#drop select{width:100%;min-height:44px;padding:9px 11px;border:1px solid #b9ae9a;border-radius:4px;background:#fff;font-size:16px}
+.settings select,#drop select{width:auto}
+.f textarea{min-height:84px;resize:vertical}
+.bad{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red)}
+.checks{grid-column:span 12;display:flex;flex-wrap:wrap;gap:10px 26px}
+.note{font-size:14px;color:var(--gray)}
+.warn{color:#7a4d00;font-size:14px;margin-top:10px}
+.err{color:var(--red);font-size:14px;margin-top:10px}
+.ok{color:var(--green);font-weight:600;font-size:14px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--black);color:var(--white);padding:14px 20px;z-index:5}
+footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0}
+footer .btn.main{background:var(--gold);color:var(--black);border-color:var(--gold);font-weight:600}
+dialog{margin:auto;border:0;border-radius:8px;padding:20px;width:min(380px,calc(100vw - 32px));background:var(--card)}
+dialog::backdrop{background:rgba(10,10,10,.6)}
+dialog img{width:100%;max-height:44vh;object-fit:contain;margin-bottom:14px;background:#fff}
+dialog .btn,dialog select{width:100%;margin-top:8px;text-align:left}
+dialog select{min-height:44px;padding:9px 14px;border:1px solid var(--black);border-radius:4px;background:transparent}
+.post{display:grid;grid-template-columns:260px 1fr;gap:22px}
+.slides{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory}
+.slides img{width:240px;flex:none;border:1px solid var(--line);scroll-snap-align:start}
+.post textarea{width:100%;min-height:250px;padding:12px;border:1px solid #b9ae9a;border-radius:4px;background:#fff;font-size:15px;margin:10px 0}
+.empty{text-align:center;padding:50px 0;color:var(--gray)}
+#gate{max-width:460px;margin:80px auto;text-align:center;padding:0 20px}
+#gate h2{font-size:32px;margin-bottom:10px}#gate p{margin-bottom:20px;color:var(--gray)}
+@media(max-width:720px){.f,.f.w4{grid-column:span 6}.f.w6{grid-column:span 12}.post{grid-template-columns:1fr}header h1{font-size:23px}.item-head{flex-wrap:wrap}.item-head .btn{padding:9px 12px;font-size:14px}.item-head .row{gap:8px}}
+</style>
+</head>
+<body>
+<header><div class="wrap"><h1>Main Ring Bling uploader</h1><button class="btn" id="logout" hidden>Log out</button></div></header>
+<section id="gate"><h2 id="gateTitle">Loading…</h2><p id="gateText"></p><button class="btn main" id="login" hidden>Log in</button></section>
+<div id="app" hidden>
+  <nav><div class="wrap" role="tablist">
+    <button role="tab" id="tabList" aria-selected="true" data-tab="list">1. Listings</button>
+    <button role="tab" id="tabSocial" aria-selected="false" data-tab="social">2. Social posts</button>
+  </div></nav>
+  <main class="wrap">
+    <section id="list">
+      <div id="drop">
+        <h2>Add photos for the whole batch</h2>
+        <p>They'll be sorted into items. You can fix any that land in the wrong place.</p>
+        <div class="row">
+          <button class="btn main" id="pick">Choose photos</button>
+          <label class="check">Sort by <select id="group">
+            <option value="auto">time taken</option><option value="1">1 photo per item</option><option value="2">2 photos per item</option>
+            <option value="3">3 photos per item</option><option value="4">4 photos per item</option><option value="5">5 photos per item</option><option value="all">all one item</option>
+          </select></label>
+        </div>
+      </div>
+      <div class="row settings" id="settings" hidden></div>
+      <div id="items"></div>
+    </section>
+    <section id="social" hidden></section>
+  </main>
+  <footer><div class="wrap"><span id="status" role="status"></span><button class="btn main" id="publish">Publish to Square</button></div></footer>
+</div>
+<dialog id="photoMenu"></dialog>
+<input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+
+<script>
+"use strict";
+const DEMO = window.MRB_DEMO || null;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2, "0")).join("");
+const CONDITIONS = ["New with tags", "New without tags", "Excellent", "Very good", "Good", "Schooling"];
+const SHOP_URL = "mainringbling.com";
+
+let cfg = null, items = [], busy = false, addTo = null;
+let settings = { locationId: "", taxIds: null };
+
+/* ---------- server ---------- */
+async function api(action, body = {}) {
+  if (DEMO) return DEMO.api(action, body);
+  const user = netlifyIdentity.currentUser();
+  if (!user) throw new Error("Please log in again.");
+  const res = await fetch("/.netlify/functions/uploader", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${await user.jwt()}` },
+    body: JSON.stringify({ ...body, action }),
+  });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(d.error || `Server error ${res.status}`);
+  return d;
+}
+
+/* ---------- autosave, so a closed tab doesn't lose the batch ---------- */
+const store = {
+  db: null,
+  open() { return new Promise(r => { try { const q = indexedDB.open("mrb-uploader", 1); q.onupgradeneeded = () => q.result.createObjectStore("s"); q.onsuccess = () => { this.db = q.result; r(); }; q.onerror = () => r(); } catch { r(); } }); },
+  get() { return new Promise(r => { if (!this.db) return r(null); const q = this.db.transaction("s").objectStore("s").get("batch"); q.onsuccess = () => r(q.result); q.onerror = () => r(null); }); },
+  put(v) { if (this.db) try { this.db.transaction("s", "readwrite").objectStore("s").put(v, "batch"); } catch (e) { console.warn("Autosave failed", e); } },
+};
+let saveTimer;
+function saveNow() { clearTimeout(saveTimer); store.put({ settings, items: items.map(i => ({ ...i, photos: i.photos.map(({ url, ...p }) => p) })) }); }
+function save() { clearTimeout(saveTimer); saveTimer = setTimeout(saveNow, 300); }
+
+/* ---------- photos ---------- */
+async function toJpeg(src, max, quality) {
+  const bmp = await createImageBitmap(src);
+  const k = Math.min(1, max / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext("2d");
+  g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height);
+  g.drawImage(bmp, 0, 0, c.width, c.height);
+  bmp.close();
+  return new Promise((ok, no) => c.toBlob(b => b ? ok(b) : no(new Error("Could not read photo")), "image/jpeg", quality));
+}
+const b64 = blob => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result.split(",")[1]); r.onerror = no; r.readAsDataURL(blob); });
+function takenAt(f) {
+  const m = f.name.match(/(20\d\d)(\d\d)(\d\d)[_-](\d\d)(\d\d)(\d\d)/);
+  return m ? +new Date(+m[1], m[2] - 1, +m[3], +m[4], +m[5], +m[6]) : f.lastModified;
+}
+function newItem(photos) {
+  const d = new Date(), abc = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const tail = Array.from(crypto.getRandomValues(new Uint8Array(5)), b => abc[b % abc.length]).join("");
+  const day = String(d.getFullYear()).slice(2) + String(d.getMonth() + 1).padStart(2, "0") + String(d.getDate()).padStart(2, "0");
+  return { key: uid(), sku: `MRB-${day}-${tail}`, photos, status: "draft", error: "", hook: "", itemId: "",
+    f: { title: "", categoryId: "", price: "", size: "", condition: "", brand: "", color: "", quantity: "1", measurements: "", description: "", rental: false, consigned: false, consignor: "" } };
+}
+async function addFiles(list, targetKey) {
+  const files = [...list].sort((a, b) => takenAt(a) - takenAt(b) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const photos = [], failed = [];
+  for (const [n, f] of files.entries()) {
+    say(`Preparing photo ${n + 1} of ${files.length}…`);
+    try {
+      const blob = await toJpeg(f, 2000, .86);
+      photos.push({ id: uid(), blob, url: URL.createObjectURL(blob), t: takenAt(f), squareId: "" });
+    } catch { failed.push(f.name); }
+  }
+  const target = items.find(i => i.key === targetKey);
+  if (target) target.photos.push(...photos);
+  else {
+    const mode = $("group").value;
+    let cur = null;
+    for (const p of photos) {
+      const full = mode === "all" ? false : mode === "auto" ? cur && p.t - cur.at(-1).t > 90000 : cur && cur.length >= +mode;
+      if (!cur || full) { cur = []; items.push(newItem(cur)); }
+      cur.push(p);
+    }
+  }
+  render(); save();
+  if (failed.length) alert(`These couldn't be read. iPhone HEIC files need converting to JPEG first:\n\n${failed.join("\n")}`);
+}
+
+/* ---------- listings ---------- */
+const catOf = i => cfg.categories.find(c => c.id === i.f.categoryId);
+function describe(i) {
+  const f = i.f;
+  return [f.description.trim(), f.brand && `Brand: ${f.brand}`, f.color && `Color: ${f.color}`, f.size && `Size: ${f.size}`, f.condition && `Condition: ${f.condition}`,
+    f.measurements && `Measurements: ${f.measurements}`, f.rental && "Also available to rent. Contact us for show dates."].filter(Boolean).join("\n");
+}
+function missing(i) {
+  const m = [];
+  if (!i.photos.length) m.push("photo");
+  for (const k of ["title", "size", "condition"]) if (!i.f[k].trim()) m.push(k);
+  if (!i.f.categoryId) m.push("categoryId");
+  if (!(Number(i.f.price) > 0)) m.push("price");
+  if (!/^[1-9]\d*$/.test(i.f.quantity)) m.push("quantity");
+  return m;
+}
+const LABEL = { photo: "photo", title: "title", size: "size", condition: "condition", categoryId: "category", price: "price", quantity: "quantity" };
+
+function field(i, k, label, cls = "", attrs = "") {
+  return `<label class="f ${cls}"><span>${label}</span><input data-k="${k}" value="${esc(i.f[k])}" ${attrs}></label>`;
+}
+function card(i, n) {
+  const f = i.f, done = i.status === "done", lock = done || busy ? "disabled" : "";
+  const opts = (list, v) => `<option value="">Choose…</option>` + list.map(o => `<option value="${esc(o[0])}" ${o[0] === v ? "selected" : ""}>${esc(o[1])}</option>`).join("");
+  return `<article class="item ${i.status}" data-key="${i.key}">
+    <div class="item-head"><h3>${done ? esc(f.title) : `Item ${n + 1}`}</h3>
+      ${done ? `<span class="ok">✓ In Square</span>` : `<div class="row">
+        ${cfg.ai ? `<button class="btn lite" data-do="draft" ${lock}>Draft with AI</button>` : ""}
+        ${n ? `<button class="btn lite" data-do="copy" ${lock}>Copy from above</button>` : ""}
+        <button class="btn lite" data-do="remove" ${lock}>Remove</button></div>`}
+    </div>
+    <div class="photos">${i.photos.map((p, x) => `<button class="ph" data-photo="${p.id}" ${lock} aria-label="Photo ${x + 1} options"><img src="${p.url}" alt="">${x ? "" : "<span>Cover</span>"}</button>`).join("")}
+      ${done ? "" : `<button class="ph add" data-do="addPhotos" ${lock}>+ Photos</button>`}</div>
+    ${done ? "" : `<fieldset class="fields" style="border:0" ${lock}>
+      ${field(i, "title", "Title", "w6", 'maxlength="200"')}
+      <label class="f"><span>Category</span><select data-k="categoryId">${opts(cfg.categories.map(c => [c.id, c.main === c.name ? c.name : `${c.name} (${c.main})`]), f.categoryId)}</select></label>
+      ${field(i, "price", "Price ($)", "", 'inputmode="decimal"')}
+      ${field(i, "size", "Size")}
+      <label class="f"><span>Condition</span><select data-k="condition">${opts(CONDITIONS.map(c => [c, c]), f.condition)}</select></label>
+      ${field(i, "brand", "Brand (optional)")}
+      ${field(i, "color", "Color (optional)")}
+      ${field(i, "measurements", "Measurements (optional)", "w6")}
+      ${field(i, "quantity", "Quantity", "", 'inputmode="numeric"')}
+      <label class="f w12"><span>Description</span><textarea data-k="description">${esc(f.description)}</textarea></label>
+      <div class="checks">
+        <label class="check"><input type="checkbox" data-k="rental" ${f.rental ? "checked" : ""}> Also available to rent</label>
+        <label class="check"><input type="checkbox" data-k="consigned" ${f.consigned ? "checked" : ""}> Consignment</label>
+      </div>
+      ${f.consigned ? field(i, "consignor", "Consignor (private, never sent to Square)", "w6") : ""}
+    </fieldset>`}
+    <div data-msgs>${msgs(i)}</div>
+  </article>`;
+}
+function msgs(i) {
+  const out = [], t = i.f.title.trim().toLowerCase();
+  if (i.status !== "done" && t && cfg.existingNames.some(n => n.toLowerCase() === t)) out.push(`<p class="warn">Square already has an item with this title. Check it isn't a duplicate.</p>`);
+  const c = catOf(i);
+  if (i.status !== "done" && c && c.main === "Other") out.push(`<p class="warn">Your website files “${esc(c.name)}” under “Other”.</p>`);
+  if (i.error) out.push(`<p class="err" role="alert">${esc(i.error)}</p>`);
+  return out.join("");
+}
+function render() {
+  $("items").innerHTML = items.map(card).join("") + (items.some(i => i.status === "done") && !busy ? `<div class="item"><h3 style="font-size:22px">Last step in Square</h3>
+    <p style="margin:6px 0 14px">New items show on mainringbling.com right away, but their links open your Square store. In Square, select the new items and set them visible online, or shoppers may hit a dead page.</p>
+    <div class="row"><a class="btn main" style="text-decoration:none" href="https://app.squareup.com/dashboard/items/library" target="_blank" rel="noopener">Open Square items</a>
+    <button class="btn" data-do="csv">Download batch record</button><button class="btn lite" data-do="clear">Clear finished items</button></div></div>` : "");
+  $("settings").hidden = !items.length || (!cfg.taxes.length && cfg.locations.length < 2 && !cfg.ai);
+  $("settings").innerHTML =
+    (cfg.locations.length > 1 ? `<label>Stock location <select data-set="loc">${cfg.locations.map(l => `<option value="${esc(l.id)}" ${l.id === settings.locationId ? "selected" : ""}>${esc(l.name)}</option>`).join("")}</select></label>` : "") +
+    cfg.taxes.map(t => `<label><input type="checkbox" data-tax="${esc(t.id)}" ${settings.taxIds.includes(t.id) ? "checked" : ""}> ${esc(t.name)}${t.percentage ? ` (${esc(t.percentage)}%)` : ""}</label>`).join("") +
+    (cfg.ai ? `<button class="btn" data-do="draftAll" ${busy ? "disabled" : ""}>Draft all with AI</button>` : "");
+  $("settings").querySelectorAll("input,select").forEach(e => e.disabled = busy);
+  $("pick").disabled = busy;
+  tally();
+}
+function say(t) { $("status").textContent = t; }
+function tally() {
+  if (busy) return;
+  const open = items.filter(i => i.status !== "done"), ready = open.filter(i => !missing(i).length), done = items.length - open.length;
+  say(!items.length ? "Add photos to start." : open.length ? `${ready.length} of ${open.length} ready to publish` : `All ${done} published`);
+  $("publish").disabled = !open.length;
+  $("publish").textContent = ready.length ? `Publish ${ready.length} to Square` : "Publish to Square";
+}
+
+/* ---------- AI drafts: fill blanks only, never overwrite typing ---------- */
+async function draftItems(list) {
+  busy = true; $("publish").disabled = true; render();
+  let n = 0; const queue = list.filter(i => i.photos.length);
+  const total = queue.length;
+  say(`Drafting ${total} item${total > 1 ? "s" : ""}…`);
+  const worker = async () => {
+    for (let i; (i = queue.shift());) {
+      try {
+        const images = [];
+        for (const p of i.photos.slice(0, 3)) images.push(await b64(await toJpeg(p.blob, 1000, .8)));
+        const d = await api("draft", { key: i.key, images, categories: cfg.categories.map(c => c.name) });
+        for (const k of ["title", "description", "brand", "color"]) if (!i.f[k].trim()) i.f[k] = d[k] || "";
+        if (!i.f.categoryId) i.f.categoryId = cfg.categories.find(c => c.name === d.category)?.id || "";
+        i.hook = d.hook || i.hook; i.error = "";
+      } catch (e) { i.error = e.message; }
+      say(`Drafted ${++n} of ${total}…`);
+    }
+  };
+  await Promise.all([worker(), worker(), worker()]);
+  busy = false; render(); save();
+}
+
+/* ---------- publish: photos first, then the finished item ---------- */
+async function publishAll() {
+  const open = items.filter(i => i.status !== "done"), ready = open.filter(i => !missing(i).length);
+  if (!ready.length || ready.length < open.length) {
+    open.forEach(i => { const m = missing(i); i.error = m.length ? `Still needs: ${m.map(k => LABEL[k]).join(", ")}.` : ""; });
+    render();
+    open.forEach(i => missing(i).forEach(k => document.querySelector(`[data-key="${i.key}"] [data-k="${k}"]`)?.classList.add("bad")));
+    if (!ready.length) { document.querySelector(".item .err")?.closest(".item").scrollIntoView({ behavior: "smooth" }); return; }
+  }
+  const left = open.length - ready.length;
+  if (!confirm(`Publish ${ready.length} item${ready.length > 1 ? "s" : ""} to Square? They'll appear on mainringbling.com right away.${left ? `\n\n${left} unfinished item${left > 1 ? "s" : ""} will stay here.` : ""}`)) return;
+  busy = true; $("publish").disabled = true; render();
+  let ok = 0;
+  for (const [n, i] of ready.entries()) {
+    const tag = `Item ${n + 1} of ${ready.length}`;
+    try {
+      i.error = "";
+      for (const [x, p] of i.photos.entries()) {
+        if (p.squareId) continue;
+        say(`${tag}: photo ${x + 1} of ${i.photos.length}`);
+        p.squareId = (await api("photo", { key: p.id, name: i.f.title, data: await b64(p.blob) })).imageId;
+        saveNow();
+      }
+      say(`${tag}: creating listing`);
+      const r = await api("publish", { sku: i.sku, name: i.f.title, description: describe(i), price: i.f.price, size: i.f.size, quantity: i.f.quantity,
+        categoryId: i.f.categoryId, taxIds: settings.taxIds, locationId: settings.locationId, imageIds: i.photos.map(p => p.squareId) });
+      i.itemId = r.itemId;
+      if (r.stockError) { i.status = "error"; i.error = `The listing is in Square, but its stock count wasn't set (${r.stockError}). Publish again to retry. It won't make a duplicate, and changes made here now won't be sent.`; }
+      else { i.status = "done"; i.caption = null; ok++; }
+    } catch (e) { i.status = "error"; i.error = e.message; }
+    saveNow();
+  }
+  busy = false; render(); saveNow();
+  say(ok === ready.length ? `${ok} published. Your social posts are ready.` : `${ok} of ${ready.length} published. Check the items marked in red.`);
+}
+
+/* ---------- social ---------- */
+const money = p => "$" + Number(p).toLocaleString("en-US", { minimumFractionDigits: Number(p) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const TAGS = { Hunter: "#HuntSeat", Western: "#WesternPleasure", Saddleseat: "#SaddleSeat", Tack: "#HorseTack" };
+function caption(i, net) {
+  const f = i.f, c = catOf(i);
+  return [i.hook || "New in the collection.", "",
+    f.title, [f.size && `Size ${f.size}`, f.condition, money(f.price)].filter(Boolean).join(" · "), f.rental ? "Also available to rent" : null, "",
+    net === "fb" ? `Shop it at https://${SHOP_URL}` : `Shop it at ${SHOP_URL} (link in bio)`, "",
+    ["#MainRingBling", "#ArabianHorse", "#ArabianHorseShow", "#HorseShowClothes", TAGS[c?.main]].filter(Boolean).slice(0, net === "fb" ? 3 : 5).join(" ")]
+    .filter(x => x !== null).join("\n");
+}
+function roundup(list, net) {
+  return ["New arrivals, ready for the main ring.", "", ...list.map(i => `• ${i.f.title}, size ${i.f.size}, ${money(i.f.price)}`), "",
+    net === "fb" ? `Shop them at https://${SHOP_URL}` : `Shop them at ${SHOP_URL} (link in bio)`, "", "#MainRingBling #ArabianHorse #ArabianHorseShow #HorseShowClothes"].join("\n");
+}
+async function slide(blob, item) {
+  await document.fonts.load('600 60px "Cormorant Garamond"').catch(() => {});
+  const W = 1080, H = 1350, bar = item ? 210 : 0, c = document.createElement("canvas"); c.width = W; c.height = H;
+  const g = c.getContext("2d"), bmp = await createImageBitmap(blob);
+  g.fillStyle = "#f8f5f0"; g.fillRect(0, 0, W, H);
+  const k = Math.min(W / bmp.width, (H - bar) / bmp.height), w = bmp.width * k, h = bmp.height * k;
+  g.drawImage(bmp, (W - w) / 2, (H - bar - h) / 2, w, h); bmp.close();
+  if (item) {
+    g.fillStyle = "#0a0a0a"; g.fillRect(0, H - bar, W, bar);
+    g.fillStyle = "#c4973a"; g.fillRect(0, H - bar, W, 5);
+    g.textAlign = "center"; g.fillStyle = "#f8f5f0";
+    let s = 60; do g.font = `600 ${s}px "Cormorant Garamond", Georgia, serif`; while (g.measureText(item.f.title).width > W - 100 && --s > 26);
+    g.fillText(item.f.title, W / 2, H - bar + 92, W - 80);
+    g.fillStyle = "#e0bb6e"; g.font = '500 34px Montserrat, sans-serif';
+    g.fillText(`Size ${item.f.size}  ·  ${money(item.f.price)}`, W / 2, H - bar + 156, W - 80);
+  }
+  return new Promise(r => c.toBlob(r, "image/jpeg", .9));
+}
+let posts = [], socialRun = 0;
+async function renderSocial() {
+  const run = ++socialRun, done = items.filter(i => i.status === "done");
+  posts.forEach(p => p.urls.forEach(u => URL.revokeObjectURL(u))); posts = [];
+  if (!done.length) { $("social").innerHTML = `<p class="empty">Publish a listing and its post will appear here.</p>`; return; }
+  $("social").innerHTML = `<p class="empty">Making your posts…</p>`;
+  const made = [];
+  if (done.length > 1) {
+    const group = done.slice(0, 10), blobs = [];
+    for (const i of group) blobs.push(await slide(i.photos[0].blob, i));
+    made.push({ title: "New arrivals roundup", name: "new-arrivals", blobs, text: { ig: roundup(group, "ig"), fb: roundup(group, "fb") } });
+  }
+  for (const i of done) {
+    const blobs = [];
+    for (const [x, p] of i.photos.slice(0, 10).entries()) blobs.push(await slide(p.blob, x ? null : i));
+    made.push({ title: i.f.title, name: i.f.title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || i.sku, blobs, text: { ig: caption(i, "ig"), fb: caption(i, "fb") } });
+  }
+  if (run !== socialRun) return;
+  posts = made.map(p => ({ ...p, net: "ig", urls: p.blobs.map(b => URL.createObjectURL(b)) }));
+  $("social").innerHTML = `<p style="margin:24px 0 18px">Nothing here posts by itself. Edit the caption, then share. ${done.length > 3 ? "For a big batch, post the roundup first and space out the single items." : ""}</p>` +
+    posts.map((p, n) => `<article class="item post" data-post="${n}"><div class="slides" tabindex="0" aria-label="Post images">${p.urls.map(u => `<img src="${u}" alt="">`).join("")}</div>
+      <div><h3 style="font-size:24px">${esc(p.title)}</h3>
+      <label class="check" style="margin-top:8px">Caption for <select data-net class="btn lite"><option value="ig">Instagram or TikTok</option><option value="fb">Facebook</option></select></label>
+      <textarea aria-label="Caption">${esc(p.text.ig)}</textarea>
+      <div class="row"><button class="btn main" data-social="share">${navigator.canShare ? "Copy caption and share" : "Copy caption and save images"}</button>
+      <button class="btn" data-social="copy">Copy caption</button><button class="btn" data-social="save">Save images</button><span class="ok" role="status"></span></div></div></article>`).join("");
+}
+function download(blob, name) { const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+
+/* ---------- photo menu ---------- */
+function photoMenu(item, id) {
+  const x = item.photos.findIndex(p => p.id === id), p = item.photos[x], others = items.filter(i => i !== item && i.status !== "done");
+  const d = $("photoMenu");
+  d.innerHTML = `<img src="${p.url}" alt="">
+    ${x ? `<button class="btn" data-m="cover">Make this the cover</button><button class="btn" data-m="split">Start a new item from here</button>` : ""}
+    ${others.length ? `<select data-m="move" aria-label="Move to another item"><option value="">Move to…</option>${others.map(o => `<option value="${o.key}">Item ${items.indexOf(o) + 1}${o.f.title ? `: ${esc(o.f.title)}` : ""}</option>`).join("")}</select>` : ""}
+    <button class="btn" data-m="delete">Remove photo</button><button class="btn lite" data-m="close">Close</button>`;
+  const act = (m, v) => {
+    if (m === "cover") item.photos.unshift(...item.photos.splice(x, 1));
+    if (m === "split") items.splice(items.indexOf(item) + 1, 0, newItem(item.photos.splice(x)));
+    if (m === "move") { if (!v) return; items.find(i => i.key === v).photos.push(...item.photos.splice(x, 1)); }
+    if (m === "delete") item.photos.splice(x, 1);
+    if (!item.photos.length && !item.f.title) items.splice(items.indexOf(item), 1);
+    d.close(); if (m !== "close") { render(); save(); }
+  };
+  d.onclick = e => { if (e.target === d) return d.close(); const b = e.target.closest("button[data-m]"); if (b) act(b.dataset.m); };
+  d.onchange = e => act("move", e.target.value);
+  d.showModal();
+}
+
+/* ---------- events ---------- */
+$("pick").onclick = () => { addTo = null; $("file").click(); };
+$("file").onchange = async e => { const f = [...e.target.files]; e.target.value = ""; if (f.length) await addFiles(f, addTo); };
+$("drop").ondragover = e => { e.preventDefault(); $("drop").classList.add("over"); };
+$("drop").ondragleave = () => $("drop").classList.remove("over");
+$("drop").ondrop = e => { e.preventDefault(); $("drop").classList.remove("over"); if (!busy && e.dataTransfer.files.length) addFiles(e.dataTransfer.files, null); };
+$("items").addEventListener("input", e => {
+  const k = e.target.dataset.k; if (!k) return;
+  const el = e.target.closest(".item"), i = items.find(x => x.key === el.dataset.key);
+  i.f[k] = e.target.type === "checkbox" ? e.target.checked : k === "price" ? e.target.value.replace(/[$,\s]/g, "") : e.target.value;
+  e.target.classList.remove("bad");
+  if (k === "consigned") render(); else { i.error = ""; el.querySelector("[data-msgs]").innerHTML = msgs(i); tally(); }
+  save();
+});
+$("list").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b || busy) return;
+  const el = b.closest("[data-key]"), i = el && items.find(x => x.key === el.dataset.key), n = items.indexOf(i);
+  if (b.dataset.photo) return photoMenu(i, b.dataset.photo);
+  switch (b.dataset.do) {
+    case "addPhotos": addTo = i.key; $("file").click(); break;
+    case "remove": if (confirm("Remove this item and its photos from the batch?")) { items.splice(n, 1); render(); save(); } break;
+    case "copy": for (const k of ["categoryId", "condition", "brand", "size", "rental", "consigned", "consignor"]) i.f[k] = items[n - 1].f[k]; render(); save(); break;
+    case "draft": draftItems([i]); break;
+    case "draftAll": draftItems(items.filter(x => x.status !== "done")); break;
+    case "clear": if (confirm("Clear finished items? Their social posts will go too. The listings stay in Square.")) { items = items.filter(x => x.status !== "done"); render(); save(); } break;
+    case "csv": {
+      const q = v => { v = String(v ?? ""); if (/^[=+\-@]/.test(v)) v = "'" + v; return `"${v.replace(/"/g, '""')}"`; };
+      const rows = items.filter(x => x.status === "done").map(x => [x.sku, x.f.title, catOf(x)?.name, x.f.size, x.f.price, x.f.quantity, x.f.rental ? "Yes" : "No", x.f.consigned ? "Yes" : "No", x.f.consignor, x.itemId]);
+      download(new Blob(["\ufeff" + [["SKU", "Title", "Category", "Size", "Price", "Quantity", "Rental", "Consignment", "Consignor", "Square ID"], ...rows].map(r => r.map(q).join(",")).join("\r\n")], { type: "text/csv" }), "main-ring-bling-batch.csv");
+    }
+  }
+});
+$("settings").addEventListener("change", e => {
+  if (e.target.dataset.set) settings.locationId = e.target.value;
+  if (e.target.dataset.tax) settings.taxIds = [...$("settings").querySelectorAll("[data-tax]:checked")].map(x => x.dataset.tax);
+  save();
+});
+$("publish").onclick = publishAll;
+document.querySelector("nav").onclick = e => {
+  const t = e.target.dataset.tab; if (!t || busy) return;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b === e.target));
+  $("list").hidden = t !== "list"; $("social").hidden = t !== "social"; document.querySelector("footer").hidden = t !== "list";
+  if (t === "social") renderSocial();
+};
+$("social").addEventListener("change", e => {
+  if (!e.target.matches("[data-net]")) return;
+  const el = e.target.closest("[data-post]"), p = posts[el.dataset.post], ta = el.querySelector("textarea");
+  p.text[p.net] = ta.value; p.net = e.target.value; ta.value = p.text[p.net];
+});
+$("social").addEventListener("click", async e => {
+  const b = e.target.closest("[data-social]"); if (!b) return;
+  const el = b.closest("[data-post]"), p = posts[el.dataset.post], text = el.querySelector("textarea").value, note = el.querySelector(".ok"), kind = b.dataset.social;
+  const files = p.blobs.map((x, n) => new File([x], `${p.name}-${n + 1}.jpg`, { type: "image/jpeg" }));
+  let copied = false;
+  if (kind !== "save") { try { await navigator.clipboard.writeText(text); copied = true; } catch { el.querySelector("textarea").select(); } }
+  note.textContent = kind === "save" ? "" : copied ? "Caption copied" : "Press copy to copy the selected caption";
+  if (kind === "share" && navigator.canShare?.({ files })) { try { await navigator.share({ files }); return; } catch (x) { if (x.name === "AbortError") return; } }
+  if (kind !== "copy") { files.forEach((f, n) => setTimeout(() => download(f, f.name), n * 250)); note.textContent = copied ? "Caption copied, images saved" : "Images saved"; }
+});
+addEventListener("beforeunload", e => { if (busy) e.preventDefault(); });
+
+/* ---------- start ---------- */
+function gate(title, text, login) { $("app").hidden = true; $("gate").hidden = false; $("gateTitle").textContent = title; $("gateText").textContent = text; $("login").hidden = !login; }
+async function start() {
+  gate("Connecting to Square…", "");
+  try { cfg = await api("setup"); } catch (e) { gate("Can't open the uploader", e.message, !DEMO && !netlifyIdentity.currentUser()); return; }
+  if (!cfg.locations.length) return gate("No Square location found", "Square needs one active location to hold stock.");
+  await store.open();
+  const saved = await store.get();
+  if (saved) {
+    settings = saved.settings;
+    items = saved.items.map(i => ({ ...i, photos: i.photos.map(p => ({ ...p, url: URL.createObjectURL(p.blob) })) }));
+  }
+  if (!cfg.locations.some(l => l.id === settings.locationId)) settings.locationId = cfg.locations[0].id;
+  settings.taxIds = settings.taxIds ? settings.taxIds.filter(t => cfg.taxes.some(x => x.id === t)) : cfg.taxes.filter(t => t.usual).map(t => t.id);
+  $("gate").hidden = true; $("app").hidden = false; render();
+}
+if (DEMO) start();
+else {
+  const s = document.createElement("script"); s.src = "https://identity.netlify.com/v1/netlify-identity-widget.js";
+  s.onerror = () => gate("Login didn't load", "Check your connection and refresh.");
+  s.onload = () => {
+    const show = user => { $("logout").hidden = !user; user ? start() : gate("Log in to upload", "Use the same login as your website admin.", true); };
+    netlifyIdentity.on("init", show);
+    netlifyIdentity.on("login", u => { netlifyIdentity.close(); show(u); });
+    netlifyIdentity.on("logout", () => show(null));
+    netlifyIdentity.init();
+  };
+  document.head.append(s);
+}
+$("login").onclick = () => netlifyIdentity.open("login");
+$("logout").onclick = () => netlifyIdentity.logout();
+</script>
+</body>
+</html>
