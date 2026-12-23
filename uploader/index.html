@@ -2,8 +2,15 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
+<link rel="manifest" href="/uploader/manifest.webmanifest">
+<link rel="icon" type="image/png" href="/uploader/icon-192.png">
+<link rel="apple-touch-icon" href="/uploader/icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MRB Uploader">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="theme-color" content="#0a0a0a">
 <title>Main Ring Bling · Bulk Uploader</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -61,7 +68,7 @@ input[type=checkbox]{width:20px;height:20px;accent-color:var(--gold-dk);flex:non
 .warn{color:#7a4d00;font-size:14px;margin-top:10px}
 .err{color:var(--red);font-size:14px;margin-top:10px}
 .ok{color:var(--green);font-weight:600;font-size:14px}
-footer{position:fixed;left:0;right:0;bottom:0;background:var(--black);color:var(--white);padding:14px 20px;z-index:5}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--black);color:var(--white);padding:14px 20px max(14px,env(safe-area-inset-bottom));z-index:5}
 footer .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0}
 footer .btn.main{background:var(--gold);color:var(--black);border-color:var(--gold);font-weight:600}
 dialog{margin:auto;border:0;border-radius:8px;padding:20px;width:min(380px,calc(100vw - 32px));background:var(--card)}
